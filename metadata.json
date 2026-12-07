@@ -1,0 +1,6 @@
+{
+  "name": "VZ Library",
+  "description": "Perpustakaan digital all-in-one ekosistem vz.gay yang menghimpun VZ Books, VZ Comic, VZ Manga, VZ Science & Knowledge, serta tautan resmi VZ Journal (OJS) dengan kompatibilitas VZ Desk dan VZ Builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
