@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
@@ -19,6 +18,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useLibrary } from './LibraryProvider';
+import { PortalSubAppLink } from './PortalSubAppLink';
 import {
   buildVzBuilderEmbedSnippet,
   parseVzDeskMarkdown,
@@ -405,13 +405,13 @@ export function SubmitCompatView() {
 
   return (
     <div className="mx-auto max-w-[1000px] px-4 pt-8 pb-12 sm:px-6 sm:pt-10">
-      <Link
-        href="/"
+      <PortalSubAppLink
+        subApp="hub"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{lang === 'id' ? 'Kembali ke Portal VZ Library' : 'Back to VZ Library Hub'}</span>
-      </Link>
+      </PortalSubAppLink>
 
       <div className="mt-5 border-b border-slate-200 pb-6 dark:border-[#232732]">
         <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
@@ -508,17 +508,17 @@ export function SubmitCompatView() {
                   : 'Your work is now live in the VZ Library hub and target sub-application (readable in both 2D Reader and 3D Flipbook).'}
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
-                <Link
-                  href={`/${submittedItem.category}`}
+                <PortalSubAppLink
+                  subApp={submittedItem.category}
                   className="text-xs font-semibold underline"
                 >
                   {lang === 'id'
                     ? `Lihat di VZ ${submittedItem.category[0].toUpperCase() + submittedItem.category.slice(1)}`
                     : `View in VZ ${submittedItem.category[0].toUpperCase() + submittedItem.category.slice(1)}`}
-                </Link>
-                <Link href="/" className="text-xs font-semibold underline">
+                </PortalSubAppLink>
+                <PortalSubAppLink subApp="hub" className="text-xs font-semibold underline">
                   {lang === 'id' ? 'Kembali ke Katalog Utama' : 'Return to Main Catalog'}
-                </Link>
+                </PortalSubAppLink>
               </div>
             </div>
           )}

@@ -155,6 +155,7 @@ const workerHandler = {
     }
 
     const forwardedHeaders = new Headers(request.headers);
+    forwardedHeaders.set('x-vz-original-host', normalizedHost);
     forwardedHeaders.set('x-vz-portal-host', brand.host);
     forwardedHeaders.set('x-vz-portal-app', brand.subApp);
     forwardedHeaders.set('x-vz-d1-shard', shardBindingName);

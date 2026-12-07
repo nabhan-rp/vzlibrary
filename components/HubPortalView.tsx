@@ -20,6 +20,7 @@ import { BookReaderModal } from './BookReaderModal';
 import { CoverArtwork } from './CoverArtwork';
 import { Flipbook3DModal } from './Flipbook3DModal';
 import { useLibrary } from './LibraryProvider';
+import { PortalSubAppLink } from './PortalSubAppLink';
 import { VisualReaderModal } from './VisualReaderModal';
 import { HERO_BANNER_IMAGE } from '@/lib/catalogData';
 import { VZ_ECOSYSTEM_LINKS, VZ_JOURNAL_EXTERNAL } from '@/lib/hostRouter';
@@ -62,7 +63,16 @@ export function HubPortalView() {
     }
   };
 
-  const portalPillars = [
+  const portalPillars: Array<{
+    id: CatalogCategory;
+    href: string;
+    name: string;
+    host: string;
+    count: number;
+    formats: string;
+    desc: string;
+    icon: typeof BookOpen;
+  }> = [
     {
       id: 'books',
       href: '/books',
@@ -249,9 +259,9 @@ export function HubPortalView() {
           {portalPillars.map((pillar) => {
             const Icon = pillar.icon;
             return (
-              <Link
+              <PortalSubAppLink
                 key={pillar.id}
-                href={pillar.href}
+                subApp={pillar.id}
                 className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-400 dark:border-[#232732] dark:bg-[#13161C] dark:hover:border-slate-500"
               >
                 <div>
@@ -274,7 +284,7 @@ export function HubPortalView() {
                 <p className="mt-4 border-t border-slate-100 pt-3 font-mono text-[11px] text-slate-500 dark:border-[#1E232E] dark:text-slate-400">
                   {pillar.formats}
                 </p>
-              </Link>
+              </PortalSubAppLink>
             );
           })}
 

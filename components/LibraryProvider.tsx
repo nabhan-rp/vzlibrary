@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { isProductionVzLibraryHost, resolveLibraryHost } from '@/lib/hostRouter';
 import type { Lang, LibraryItem, PortalHost } from '@/lib/types';
 
 type ThemeMode = 'light' | 'dark';
@@ -11,6 +12,7 @@ interface LibraryContextValue {
   theme: ThemeMode;
   toggleTheme: () => void;
   activeHost: PortalHost;
+  isMultiHostDomain: boolean;
   items: LibraryItem[];
   addItem: (item: LibraryItem) => void;
   savedIds: Set<string>;
@@ -31,13 +33,17 @@ export function LibraryProvider({
   children,
   initialItems,
   initialHost,
+  initialIsMultiHost = false,
 }: {
   children: React.ReactNode;
   initialItems: LibraryItem[];
   initialHost: PortalHost;
+  initialIsMultiHost?: boolean;
 }) {
   const [lang, setLangState] = useState<Lang>('id');
   const [theme, setTheme] = useState<ThemeMode>('light');
+  const [activeHost, setActiveHost] = useState<PortalHost>(initialHost);
+  const [isMultiHostDomain, setIsMultiHostDomain] = useState<boolean>(initialIsMultiHost);
   const [submittedItems, setSubmittedItems] = useState<LibraryItem[]>([]);
   const [savedList, setSavedList] = useState<string[]>(['bk-atlas-maritim', 'sc-karbon-mangrove']);
   const [readingProgress, setReadingProgress] = useState<Record<string, number>>({});
@@ -47,6 +53,11 @@ export function LibraryProvider({
     queueMicrotask(() => {
       if (!active) return;
       try {
+        const browserHost = window.location.hostname;
+        if (browserHost && isProductionVzLibraryHost(browserHost)) {
+          setIsMultiHostDomain(true);
+          setActiveHost(resolveLibraryHost(browserHost).host);
+        }
         const storedLang = localStorage.getItem(STORAGE_LANG_KEY);
         if (storedLang === 'en' || storedLang === 'id') {
           setLangState(storedLang);
@@ -201,7 +212,8 @@ export function LibraryProvider({
       setLang,
       theme,
       toggleTheme,
-      activeHost: initialHost,
+      activeHost,
+      isMultiHostDomain,
       items,
       addItem,
       savedIds,
@@ -209,7 +221,7 @@ export function LibraryProvider({
       readingProgress,
       setProgress,
     }),
-    [lang, setLang, theme, toggleTheme, initialHost, items, addItem, savedIds, toggleSaved, readingProgress, setProgress],
+    [lang, setLang, theme, toggleTheme, activeHost, isMultiHostDomain, items, addItem, savedIds, toggleSaved, readingProgress, setProgress],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

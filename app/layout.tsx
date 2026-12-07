@@ -2,7 +2,12 @@ import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { LibraryProvider } from '@/components/LibraryProvider';
-import { resolveLibraryHost, VZ_ECOSYSTEM_LINKS, VZ_JOURNAL_EXTERNAL } from '@/lib/hostRouter';
+import {
+  isProductionVzLibraryHost,
+  resolveLibraryHost,
+  VZ_ECOSYSTEM_LINKS,
+  VZ_JOURNAL_EXTERNAL,
+} from '@/lib/hostRouter';
 import { getAllCatalogItems } from '@/lib/submissionStore';
 import './globals.css';
 
@@ -27,14 +32,27 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-async function resolveActiveBrand() {
+async function resolveRequestHostContext() {
   const headerList = await headers();
-  const hostHeader =
-    headerList.get('x-vz-portal-host') ||
+  const rawIncomingHost =
+    headerList.get('x-vz-original-host') ||
+    headerList.get('x-original-host') ||
     headerList.get('x-forwarded-host') ||
     headerList.get('host') ||
+    '';
+  const hostHeader =
+    headerList.get('x-vz-portal-host') ||
+    rawIncomingHost ||
     'library.vz.gay';
-  return resolveLibraryHost(hostHeader);
+  return {
+    brand: resolveLibraryHost(hostHeader),
+    isMultiHostDomain: isProductionVzLibraryHost(rawIncomingHost),
+  };
+}
+
+async function resolveActiveBrand() {
+  const { brand } = await resolveRequestHostContext();
+  return brand;
 }
 
 export async function generateViewport(): Promise<Viewport> {
@@ -100,7 +118,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const brand = await resolveActiveBrand();
+  const { brand, isMultiHostDomain } = await resolveRequestHostContext();
   const initialItems = getAllCatalogItems();
 
   const jsonLd = {
@@ -154,7 +172,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         className="min-h-screen bg-[#FAFAFA] text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100 antialiased selection:bg-blue-700 selection:text-white"
         suppressHydrationWarning
       >
-        <LibraryProvider initialItems={initialItems} initialHost={brand.host}>
+        <LibraryProvider
+          initialItems={initialItems}
+          initialHost={brand.host}
+          initialIsMultiHost={isMultiHostDomain}
+        >
           {children}
         </LibraryProvider>
       </body>

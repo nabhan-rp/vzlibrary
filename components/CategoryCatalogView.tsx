@@ -7,6 +7,7 @@ import { BookReaderModal } from './BookReaderModal';
 import { CoverArtwork } from './CoverArtwork';
 import { Flipbook3DModal } from './Flipbook3DModal';
 import { useLibrary } from './LibraryProvider';
+import { PortalSubAppLink } from './PortalSubAppLink';
 import { VisualReaderModal } from './VisualReaderModal';
 import { getPortalBySubApp } from '@/lib/hostRouter';
 import { filterCatalogItems } from '@/lib/libraryEngine';
@@ -56,13 +57,13 @@ export function CategoryCatalogView({ category }: { category: 'books' | 'comic' 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-8 pb-12 sm:px-6 sm:pt-10">
       {/* Breadcrumb Back to Hub */}
-      <Link
-        href="/"
+      <PortalSubAppLink
+        subApp="hub"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{lang === 'id' ? 'Kembali ke Portal VZ Library' : 'Back to VZ Library Hub'}</span>
-      </Link>
+      </PortalSubAppLink>
 
       {/* Sub-App Editorial Header */}
       <div className="mt-5 flex flex-col gap-6 border-b border-slate-200 pb-8 dark:border-[#232732] lg:flex-row lg:items-end lg:justify-between">

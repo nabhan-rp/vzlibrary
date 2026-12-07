@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED_LIBRARY_ITEMS } from './catalogData';
-import { getRewritePathForHost, resolveLibraryHost, VZ_JOURNAL_EXTERNAL } from './hostRouter';
+import {
+  getRewritePathForHost,
+  isProductionVzLibraryHost,
+  resolveLibraryHost,
+  resolveSubAppHref,
+  VZ_JOURNAL_EXTERNAL,
+} from './hostRouter';
 import {
   buildVzBuilderEmbedSnippet,
   datasetToCsv,
@@ -28,6 +34,49 @@ test('multi-host resolver routes all VZ Library subdomains and knowledge alias a
   assert.equal(getRewritePathForHost('knowledge.vz.gay', '/'), '/science');
   assert.equal(getRewritePathForHost('library.vz.gay', '/'), null);
   assert.equal(getRewritePathForHost('books.vz.gay', '/submit'), null);
+});
+
+test('cross-subdomain navigation links point to library.vz.gay from subdomains and stay relative on local preview', () => {
+  assert.equal(isProductionVzLibraryHost('knowledge.vz.gay'), true);
+  assert.equal(isProductionVzLibraryHost('science.vz.gay'), true);
+  assert.equal(isProductionVzLibraryHost('library.vz.gay'), true);
+  assert.equal(isProductionVzLibraryHost('books.vz.gay:443'), true);
+  assert.equal(isProductionVzLibraryHost('localhost:3000'), false);
+  assert.equal(isProductionVzLibraryHost('ais-dev-demo.asia-northeast1.run.app'), false);
+
+  // Back to Portal VZ Library from knowledge.vz.gay MUST cross-link to https://library.vz.gay/
+  assert.deepEqual(
+    resolveSubAppHref('hub', { currentHost: 'knowledge.vz.gay', isMultiHostDomain: true }),
+    { href: 'https://library.vz.gay/', crossOrigin: true },
+  );
+  // Switching from knowledge.vz.gay to Books goes to https://books.vz.gay/
+  assert.deepEqual(
+    resolveSubAppHref('books', { currentHost: 'knowledge.vz.gay', isMultiHostDomain: true }),
+    { href: 'https://books.vz.gay/', crossOrigin: true },
+  );
+  // Staying on science while on knowledge.vz.gay keeps root '/'
+  assert.deepEqual(
+    resolveSubAppHref('science', { currentHost: 'knowledge.vz.gay', isMultiHostDomain: true }),
+    { href: '/', crossOrigin: false },
+  );
+  // On library.vz.gay, hub stays relative '/' while sub-apps link to their subdomains
+  assert.deepEqual(
+    resolveSubAppHref('hub', { currentHost: 'library.vz.gay', isMultiHostDomain: true }),
+    { href: '/', crossOrigin: false },
+  );
+  assert.deepEqual(
+    resolveSubAppHref('manga', { currentHost: 'library.vz.gay', isMultiHostDomain: true }),
+    { href: 'https://manga.vz.gay/', crossOrigin: true },
+  );
+  // On local dev / preview, all links stay relative App Router paths
+  assert.deepEqual(
+    resolveSubAppHref('hub', { currentHost: 'library.vz.gay', isMultiHostDomain: false }),
+    { href: '/', crossOrigin: false },
+  );
+  assert.deepEqual(
+    resolveSubAppHref('science', { currentHost: 'library.vz.gay', isMultiHostDomain: false }),
+    { href: '/science', crossOrigin: false },
+  );
 });
 
 test('VZ Journal stays an external OJS link', () => {

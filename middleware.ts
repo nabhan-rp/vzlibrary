@@ -19,16 +19,25 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const rawHost =
-    request.headers.get('x-vz-portal-host') ||
+  const rawIncomingHost =
+    request.headers.get('x-vz-original-host') ||
+    request.headers.get('x-original-host') ||
     request.headers.get('x-forwarded-host') ||
     request.headers.get('host') ||
+    '';
+
+  const rawHost =
+    request.headers.get('x-vz-portal-host') ||
+    rawIncomingHost ||
     'library.vz.gay';
 
   const normalizedHost = normalizeHostname(rawHost);
   const brand = resolveLibraryHost(normalizedHost);
 
   const requestHeaders = new Headers(request.headers);
+  if (rawIncomingHost && !requestHeaders.get('x-vz-original-host')) {
+    requestHeaders.set('x-vz-original-host', rawIncomingHost);
+  }
   requestHeaders.set('x-vz-portal-host', brand.host);
   requestHeaders.set('x-vz-portal-app', brand.subApp);
 

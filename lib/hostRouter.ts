@@ -258,3 +258,69 @@ export function getRewritePathForHost(rawHost: string | null | undefined, pathna
   if (host === 'science.vz.gay' || host === 'knowledge.vz.gay') return '/science';
   return null;
 }
+
+const PRODUCTION_VZ_LIBRARY_HOSTS = new Set<string>([
+  'library.vz.gay',
+  'books.vz.gay',
+  'comic.vz.gay',
+  'comics.vz.gay',
+  'manga.vz.gay',
+  'science.vz.gay',
+  'knowledge.vz.gay',
+]);
+
+/**
+ * Returns true when the raw incoming hostname is one of the live production
+ * multi-host VZ Library domains (as opposed to localhost or preview URLs).
+ */
+export function isProductionVzLibraryHost(rawHost: string | null | undefined): boolean {
+  if (!rawHost) return false;
+  const first = rawHost.split(',')[0]?.trim().toLowerCase() ?? '';
+  const cleaned = first.replace(/:\d+$/, '').replace(/^www\./, '');
+  return PRODUCTION_VZ_LIBRARY_HOSTS.has(cleaned);
+}
+
+export interface ResolvedSubAppLink {
+  href: string;
+  crossOrigin: boolean;
+}
+
+/**
+ * Resolves navigation links between VZ Library hub and sub-applications.
+ * - On live multi-host production subdomains (e.g. `knowledge.vz.gay`, `books.vz.gay`),
+ *   navigating to another sub-app or back to the hub returns a canonical cross-subdomain
+ *   HTTPS URL (`https://library.vz.gay/`, `https://books.vz.gay/`, etc.) so relative `/`
+ *   never loops back into the current subdomain rewrite.
+ * - On single-host local dev or preview environments, returns relative App Router paths.
+ */
+export function resolveSubAppHref(
+  targetSubApp: LibrarySubApp,
+  options: {
+    currentHost: PortalHost;
+    isMultiHostDomain: boolean;
+  },
+): ResolvedSubAppLink {
+  const targetBrand = getPortalBySubApp(targetSubApp);
+
+  if (!options.isMultiHostDomain) {
+    return {
+      href: targetBrand.routePath,
+      crossOrigin: false,
+    };
+  }
+
+  const currentBrand = PORTAL_BRANDS[options.currentHost];
+  const isSameSubAppHost = currentBrand?.subApp === targetSubApp;
+
+  if (isSameSubAppHost) {
+    return {
+      href: '/',
+      crossOrigin: false,
+    };
+  }
+
+  return {
+    href: targetBrand.canonicalUrl,
+    crossOrigin: true,
+  };
+}

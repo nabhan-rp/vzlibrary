@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Globe, Menu, Moon, Sun, X } from 'lucide-react';
 import { useLibrary } from './LibraryProvider';
+import { PortalSubAppLink } from './PortalSubAppLink';
 import { getPortalBySubApp, VZ_ECOSYSTEM_LINKS, VZ_JOURNAL_EXTERNAL } from '@/lib/hostRouter';
 import type { LibrarySubApp } from '@/lib/types';
 
@@ -21,11 +22,11 @@ export function LibraryShell({
 
   const brand = getPortalBySubApp(activeSubApp);
 
-  const navLinks = [
-    { href: '/books', label: 'Books', active: pathname === '/books' || activeSubApp === 'books' },
-    { href: '/comic', label: 'Comic', active: pathname === '/comic' || activeSubApp === 'comic' },
-    { href: '/manga', label: 'Manga', active: pathname === '/manga' || activeSubApp === 'manga' },
-    { href: '/science', label: 'Science', active: pathname === '/science' || activeSubApp === 'science' },
+  const navLinks: Array<{ subApp: LibrarySubApp; href: string; label: string; active: boolean }> = [
+    { subApp: 'books', href: '/books', label: 'Books', active: pathname === '/books' || activeSubApp === 'books' },
+    { subApp: 'comic', href: '/comic', label: 'Comic', active: pathname === '/comic' || activeSubApp === 'comic' },
+    { subApp: 'manga', href: '/manga', label: 'Manga', active: pathname === '/manga' || activeSubApp === 'manga' },
+    { subApp: 'science', href: '/science', label: 'Science', active: pathname === '/science' || activeSubApp === 'science' },
   ];
 
   return (
@@ -34,12 +35,12 @@ export function LibraryShell({
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-[#FAFAFA]/95 backdrop-blur-sm dark:border-[#232732] dark:bg-[#0B0D11]/95">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-4 sm:px-6">
           {/* Zone 1: Single-line Brand Wordmark */}
-          <Link
-            href="/"
+          <PortalSubAppLink
+            subApp="hub"
             className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
           >
             {activeSubApp === 'hub' ? 'VZ Library' : brand.brandName}
-          </Link>
+          </PortalSubAppLink>
 
           {/* Zone 2: 5 concise single-line nav links (including external VZ Journal) */}
           <nav
@@ -47,9 +48,9 @@ export function LibraryShell({
             className="hidden md:flex items-center gap-6 text-sm font-medium"
           >
             {navLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
+              <PortalSubAppLink
+                key={item.subApp}
+                subApp={item.subApp}
                 className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
                   item.active
                     ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white'
@@ -57,7 +58,7 @@ export function LibraryShell({
                 }`}
               >
                 {item.label}
-              </Link>
+              </PortalSubAppLink>
             ))}
             <a
               href={VZ_JOURNAL_EXTERNAL.url}
@@ -106,22 +107,22 @@ export function LibraryShell({
             className="md:hidden border-t border-slate-200 bg-white px-4 py-4 dark:border-[#232732] dark:bg-[#13161C]"
           >
             <div className="flex flex-col gap-1">
-              <Link
-                href="/"
+              <PortalSubAppLink
+                subApp="hub"
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#191E28]"
               >
                 {lang === 'id' ? 'Portal VZ Library' : 'VZ Library Hub'}
-              </Link>
+              </PortalSubAppLink>
               {navLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
+                <PortalSubAppLink
+                  key={item.subApp}
+                  subApp={item.subApp}
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#191E28]"
                 >
                   VZ {item.label}
-                </Link>
+                </PortalSubAppLink>
               ))}
               <a
                 href={VZ_JOURNAL_EXTERNAL.url}
@@ -192,29 +193,29 @@ export function LibraryShell({
               </h2>
               <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-400">
                 <li>
-                  <Link href="/" className="hover:text-slate-900 dark:hover:text-white">
+                  <PortalSubAppLink subApp="hub" className="hover:text-slate-900 dark:hover:text-white">
                     VZ Library Hub · library.vz.gay
-                  </Link>
+                  </PortalSubAppLink>
                 </li>
                 <li>
-                  <Link href="/books" className="hover:text-slate-900 dark:hover:text-white">
+                  <PortalSubAppLink subApp="books" className="hover:text-slate-900 dark:hover:text-white">
                     VZ Books · books.vz.gay
-                  </Link>
+                  </PortalSubAppLink>
                 </li>
                 <li>
-                  <Link href="/comic" className="hover:text-slate-900 dark:hover:text-white">
+                  <PortalSubAppLink subApp="comic" className="hover:text-slate-900 dark:hover:text-white">
                     VZ Comic · comic.vz.gay
-                  </Link>
+                  </PortalSubAppLink>
                 </li>
                 <li>
-                  <Link href="/manga" className="hover:text-slate-900 dark:hover:text-white">
+                  <PortalSubAppLink subApp="manga" className="hover:text-slate-900 dark:hover:text-white">
                     VZ Manga · manga.vz.gay
-                  </Link>
+                  </PortalSubAppLink>
                 </li>
                 <li>
-                  <Link href="/science" className="hover:text-slate-900 dark:hover:text-white">
+                  <PortalSubAppLink subApp="science" className="hover:text-slate-900 dark:hover:text-white">
                     VZ Science & Knowledge · science.vz.gay
-                  </Link>
+                  </PortalSubAppLink>
                 </li>
                 <li>
                   <a

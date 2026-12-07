@@ -17,6 +17,7 @@ import { BookReaderModal } from './BookReaderModal';
 import { CoverArtwork } from './CoverArtwork';
 import { Flipbook3DModal } from './Flipbook3DModal';
 import { useLibrary } from './LibraryProvider';
+import { PortalSubAppLink } from './PortalSubAppLink';
 import { WRITING_CLASSES } from '@/lib/catalogData';
 import { VZ_JOURNAL_EXTERNAL } from '@/lib/hostRouter';
 import { datasetToCsv, formatCitation } from '@/lib/libraryEngine';
@@ -81,13 +82,13 @@ export function ScienceAppView() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-8 pb-12 sm:px-6 sm:pt-10">
-      <Link
-        href="/"
+      <PortalSubAppLink
+        subApp="hub"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{lang === 'id' ? 'Kembali ke Portal VZ Library' : 'Back to VZ Library Hub'}</span>
-      </Link>
+      </PortalSubAppLink>
 
       {/* Header */}
       <div className="mt-5 flex flex-col gap-6 border-b border-slate-200 pb-8 dark:border-[#232732] lg:flex-row lg:items-end lg:justify-between">
