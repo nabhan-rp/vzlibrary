@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { buildVzBuilderEmbedSnippet, formatCitation } from '@/lib/libraryEngine';
 import { findCatalogItemBySlug, getAllCatalogItems } from '@/lib/submissionStore';
 
-export const runtime = 'edge';
-
 const ALLOWED_BUILDER_SUFFIXES = [
   '.vz.gay',
   '.orgz.top',

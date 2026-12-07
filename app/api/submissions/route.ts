@@ -3,8 +3,6 @@ import { validateAndBuildSubmission } from '@/lib/libraryEngine';
 import { addSubmittedItem, getAllCatalogItems } from '@/lib/submissionStore';
 import type { SubmissionInput } from '@/lib/types';
 
-export const runtime = 'edge';
-
 export async function GET() {
   const items = getAllCatalogItems();
   return NextResponse.json({

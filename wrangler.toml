@@ -4,16 +4,8 @@ main = "cloudflare/worker-library.ts"
 compatibility_date = "2026-03-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
-[assets]
-directory = ".open-next/assets"
-binding = "ASSETS"
-
-# Required by @opennextjs/cloudflare for internal self-reference routing
-[[services]]
-binding = "WORKER_SELF_REFERENCE"
-service = "vzlibrary"
-
 # Unified Multi-Host Custom Routes (1 Monorepo · 1 Worker matching vzdesk & vzbuilder patterns)
+# MUST stay at top-level BEFORE any [table] or [[array]] headers in TOML!
 # Note: VZ Journal (journal.vz.gay) is hosted separately on cPanel (OJS / PHP) and intentionally NOT bound here.
 routes = [
   { pattern = "library.vz.gay/*", zone_name = "vz.gay" },
@@ -24,9 +16,31 @@ routes = [
   { pattern = "knowledge.vz.gay/*", zone_name = "vz.gay" }
 ]
 
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+# Required by @opennextjs/cloudflare for internal self-reference routing
+[[services]]
+binding = "WORKER_SELF_REFERENCE"
+service = "vzlibrary"
+
 [observability]
 enabled = true
 head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+
+[limits]
+cpu_ms = 30000
 
 [vars]
 APP_URL = "https://library.vz.gay"

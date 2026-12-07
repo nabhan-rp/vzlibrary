@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { generateAiCrawlerDocument } from '@/lib/libraryEngine';
 import { getAllCatalogItems } from '@/lib/submissionStore';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const body = generateAiCrawlerDocument('llvm-full', getAllCatalogItems());

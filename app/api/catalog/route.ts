@@ -3,8 +3,6 @@ import { filterCatalogItems } from '@/lib/libraryEngine';
 import { getAllCatalogItems } from '@/lib/submissionStore';
 import type { CatalogCategory } from '@/lib/types';
 
-export const runtime = 'edge';
-
 const VALID_CATEGORIES = new Set<string>(['all', 'books', 'comic', 'manga', 'science']);
 
 export async function GET(req: NextRequest) {

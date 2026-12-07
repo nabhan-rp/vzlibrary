@@ -8,8 +8,6 @@ import {
 } from '@/lib/vzPackageParser';
 import type { SubmissionInput } from '@/lib/types';
 
-export const runtime = 'edge';
-
 const ALLOWED_DESK_ORIGINS = new Set([
   'https://desk.vz.gay',
   'https://docs.vz.gay',

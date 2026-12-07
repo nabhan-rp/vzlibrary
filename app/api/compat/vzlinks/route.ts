@@ -7,8 +7,6 @@ import {
   type VzLinksShortlinkInput,
 } from '@/lib/vzLinksClient';
 
-export const runtime = 'edge';
-
 /**
  * Fallback Next.js Edge Route for VZ Links (`links.vz.gay` / `imy.li`).
  * On Cloudflare Workers deployments, `cloudflare/worker-library.ts` intercepts this route
