@@ -37,6 +37,8 @@ APP_SCIENCE_DOMAIN = "science.vz.gay"
 APP_KNOWLEDGE_ALIAS = "knowledge.vz.gay"
 VZ_DESK_ORIGIN = "https://desk.vz.gay"
 VZ_BUILDER_ORIGIN = "https://builder.vz.gay"
+VZ_LINKS_ORIGIN = "https://links.vz.gay"
+VZ_SHORTLINK_DOMAIN = "imy.li"
 VZ_JOURNAL_URL = "https://journal.vz.gay"
 AUTH0_DOMAIN = "accounts.vz.gay"
 COMPANY_NAME = "PT Galeri Langkah Bahagia Yuwana"
@@ -62,46 +64,54 @@ COMPANY_BRAND = "galbay"
 [[d1_databases]]
 binding = "LIBRARY_DB"
 database_name = "vzlibrary-db"
-database_id = "REPLACE_WITH_VZLIBRARY_MASTER_D1_UUID"
+database_id = "6f4baf5e-b3d3-4b84-bcca-578c0a04e974"
 
 # 2. VZ Books Dedicated Database (books.vz.gay — katalog buku, bab EPUB/PDF/MD, progres baca)
 [[d1_databases]]
 binding = "DB_BOOKS"
 database_name = "vz_books_db"
-database_id = "REPLACE_WITH_VZ_BOOKS_D1_UUID"
+database_id = "edd52287-6da7-43ea-b864-14c500ea4ac6"
 
 # 3. VZ Comic Dedicated Database (comic.vz.gay — seri komik grafis, panel ilustrasi, arsip CBZ/WebP)
 [[d1_databases]]
 binding = "DB_COMIC"
 database_name = "vz_comic_db"
-database_id = "REPLACE_WITH_VZ_COMIC_D1_UUID"
+database_id = "1c63712c-41ea-4926-81f3-6ae5e34c0fbc"
 
 # 4. VZ Manga Dedicated Database (manga.vz.gay — volume tankobon, bab RTL, pelat monokrom)
 [[d1_databases]]
 binding = "DB_MANGA"
 database_name = "vz_manga_db"
-database_id = "REPLACE_WITH_VZ_MANGA_D1_UUID"
+database_id = "fef27ffa-eb3b-4d50-9813-7243c827f5c6"
 
 # 5. VZ Science & Knowledge Dedicated Database (science.vz.gay & knowledge.vz.gay — monograf, DOI, dataset CSV/XLSX, Kelas Kepenulisan)
 [[d1_databases]]
 binding = "DB_SCIENCE"
 database_name = "vz_science_db"
-database_id = "REPLACE_WITH_VZ_SCIENCE_D1_UUID"
+database_id = "4052864c-72e0-4c1c-82cc-b6985e703ec9"
 
 # Optional Edge Cache KV & R2 Assets Storage (uncomment & isi ID saat deploy ke akun Cloudflare)
-# [[kv_namespaces]]
-# binding = "LIBRARY_CACHE_KV"
-# id = "REPLACE_WITH_KV_ID"
+ [[kv_namespaces]]
+ binding = "LIBRARY_CACHE_KV"
+ id = "5e7b7e451b754427a2af7f3b84f63e46"
 #
-# [[r2_buckets]]
-# binding = "LIBRARY_ASSETS_R2"
-# bucket_name = "vzlibrary-assets"
+ [[r2_buckets]]
+ binding = "LIBRARY_ASSETS_R2"
+ bucket_name = "vzlibrary-assets"
 
-# Optional Worker-to-Worker Service Bindings ke ekosistem vz.gay (uncomment jika 1 akun CF)
-# [[services]]
-# binding = "VZDESK_SERVICE"
-# service = "vzdesk"
-#
-# [[services]]
-# binding = "VZBUILDER_SERVICE"
-# service = "vzbuilder"
+# Worker-to-Worker Service Bindings ke ekosistem vz.gay (1 akun Cloudflare yang sama)
+[[services]]
+binding = "VZDESK_SERVICE"
+service = "vzdesk"
+
+[[services]]
+binding = "VZBUILDER_SERVICE"
+service = "vzbuilder"
+
+# VZ Links & Shortener (links.vz.gay · imy.li) — 2-in-1 Worker `vzmail` (nabhan-rp/vzmail)
+[[services]]
+binding = "VZLINKS_SERVICE"
+service = "vzmail"
+
+
+

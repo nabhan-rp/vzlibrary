@@ -42,6 +42,8 @@ export const VZ_ECOSYSTEM_LINKS = {
   green: 'https://green.vz.gay',
   fit: 'https://fit.vz.gay',
   convert: 'https://convert.vz.gay',
+  links: 'https://links.vz.gay',
+  shortlink: 'https://imy.li',
   search: 'https://search.vz.gay',
   games: 'https://games.vz.gay',
   inkframeFlipbook: 'https://inkframeflipbook.game.vz.gay',

@@ -21,8 +21,15 @@ import {
   resolveLibraryShardForSubApp,
 } from '../lib/d1Router';
 import { normalizeHostname, resolveLibraryHost } from '../lib/hostRouter';
+import {
+  createVzLibraryShortlink,
+  type ServiceFetcherLike,
+  validateLibraryShortlinkInput,
+  VZ_LINKS_CONFIG,
+  type VzLinksShortlinkInput,
+} from '../lib/vzLinksClient';
 
-interface FetcherLike {
+interface FetcherLike extends ServiceFetcherLike {
   fetch(input: Request | string, init?: RequestInit): Promise<Response>;
 }
 
@@ -50,12 +57,16 @@ interface WorkerEnv extends Record<string, unknown> {
   DB_COMIC?: D1DatabaseLike;
   DB_MANGA?: D1DatabaseLike;
   DB_SCIENCE?: D1DatabaseLike;
-  // Optional Edge Cache KV & R2 Assets
+  // Edge Cache KV & R2 Assets
   LIBRARY_CACHE_KV?: KvNamespaceLike;
   LIBRARY_ASSETS_R2?: R2BucketLike;
-  // Optional Ecosystem Service Bindings
+  // Worker-to-Worker Service Bindings (1 akun Cloudflare yang sama)
   VZDESK_SERVICE?: FetcherLike;
   VZBUILDER_SERVICE?: FetcherLike;
+  /** VZ Links (links.vz.gay · imy.li) backed by 2-in-1 Worker `vzmail` */
+  VZLINKS_SERVICE?: FetcherLike;
+  VZ_LINKS_ORIGIN?: string;
+  VZ_SHORTLINK_DOMAIN?: string;
   VZ_ECOSYSTEM_API_KEY?: string;
 }
 
@@ -74,6 +85,59 @@ const workerHandler = {
 
     const normalizedHost = normalizeHostname(rawHost);
     const brand = resolveLibraryHost(normalizedHost);
+
+    // Direct Worker-to-Worker bridge for VZ Links (`VZLINKS_SERVICE` -> `vzmail`)
+    if (incomingUrl.pathname === '/api/compat/vzlinks') {
+      if (request.method === 'GET') {
+        return Response.json(
+          {
+            ok: true,
+            binding: VZ_LINKS_CONFIG.bindingName,
+            service: VZ_LINKS_CONFIG.workerServiceName,
+            bound: Boolean(env.VZLINKS_SERVICE),
+            transport: env.VZLINKS_SERVICE ? 'service-binding' : 'https-fallback',
+            linksOrigin: env.VZ_LINKS_ORIGIN || VZ_LINKS_CONFIG.linksOrigin,
+            shortlinkDomain: env.VZ_SHORTLINK_DOMAIN || VZ_LINKS_CONFIG.shortlinkDomain,
+          },
+          {
+            headers: {
+              'X-VZ-Portal-Host': brand.host,
+              'X-VZ-Links-Transport': env.VZLINKS_SERVICE ? 'service-binding' : 'https-fallback',
+            },
+          },
+        );
+      }
+
+      if (request.method === 'POST') {
+        const body = (await request.json().catch(() => null)) as Partial<VzLinksShortlinkInput> | null;
+        const validated = validateLibraryShortlinkInput(body);
+        if (!validated.ok || !validated.data) {
+          return Response.json(
+            { ok: false, errors: validated.errors },
+            { status: 400 },
+          );
+        }
+
+        const result = await createVzLibraryShortlink({
+          payload: validated.data,
+          callerHost: brand.host,
+          serviceBinding: env.VZLINKS_SERVICE,
+          linksOrigin: env.VZ_LINKS_ORIGIN,
+          shortlinkDomain: env.VZ_SHORTLINK_DOMAIN,
+          ecosystemApiKey: env.VZ_ECOSYSTEM_API_KEY,
+          authorizationHeader: request.headers.get('Authorization'),
+          clientIp: request.headers.get('CF-Connecting-IP'),
+        });
+
+        return Response.json(result, {
+          status: result.status,
+          headers: {
+            'X-VZ-Portal-Host': brand.host,
+            'X-VZ-Links-Transport': result.transport,
+          },
+        });
+      }
+    }
 
     // Resolve dedicated modular D1 shard for this host (1 sub-app = 1 dedicated D1 DB)
     const d1Bindings = extractLibraryD1Bindings(env);
