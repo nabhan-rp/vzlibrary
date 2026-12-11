@@ -49,6 +49,7 @@ export const VZ_ECOSYSTEM_LINKS = {
   inkframeFlipbook: 'https://inkframeflipbook.game.vz.gay',
   support: 'https://support.vz.gay',
   accounts: 'https://accounts.vz.gay',
+  myAccount: 'https://myaccount.vz.gay',
 } as const;
 
 export const PORTAL_BRANDS: Record<PortalHost, PortalBrandMeta> = {

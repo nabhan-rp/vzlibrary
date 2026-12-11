@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,7 +16,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { Flipbook3DViewport } from './Flipbook3DViewport';
 import { useLibrary } from './LibraryProvider';
 import {
   buildFlipbookPages,
@@ -30,6 +30,11 @@ import {
 import { playFlipbookSfx } from '@/lib/flipbookSound';
 import { VZ_ECOSYSTEM_LINKS } from '@/lib/hostRouter';
 import type { LibraryItem } from '@/lib/types';
+
+const Flipbook3DViewport = dynamic(
+  () => import('./Flipbook3DViewport').then((mod) => mod.Flipbook3DViewport),
+  { ssr: false },
+);
 
 export function Flipbook3DModal({
   item,

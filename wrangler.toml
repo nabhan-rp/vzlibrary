@@ -54,7 +54,9 @@ VZ_BUILDER_ORIGIN = "https://builder.vz.gay"
 VZ_LINKS_ORIGIN = "https://links.vz.gay"
 VZ_SHORTLINK_DOMAIN = "imy.li"
 VZ_JOURNAL_URL = "https://journal.vz.gay"
-AUTH0_DOMAIN = "accounts.vz.gay"
+VZ_ACCOUNTS_ISSUER = "https://accounts.vz.gay"
+VZ_MYACCOUNT_URL = "https://myaccount.vz.gay"
+VZ_OIDC_CLIENT_ID = "vzlibrary"
 COMPANY_NAME = "PT Galeri Langkah Bahagia Yuwana"
 COMPANY_BRAND = "galbay"
 
@@ -126,6 +128,15 @@ service = "vzbuilder"
 [[services]]
 binding = "VZLINKS_SERVICE"
 service = "vzmail"
+
+# Akun VZ OIDC Provider & Identity Service (accounts.vz.gay) — Worker `vzaccounts` (nabhan-rp/vzaccounts)
+[[services]]
+binding = "VZACCOUNTS"
+service = "vzaccounts"
+
+# Set production secrets via CLI / Cloudflare Dashboard before enabling live auth & summary RPC:
+#   npx wrangler secret put INTERNAL_RPC_SECRET
+#   npx wrangler secret put SESSION_SECRET
 
 
 

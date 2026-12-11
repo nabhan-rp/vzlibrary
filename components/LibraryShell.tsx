@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Globe, Menu, Moon, Sun, X } from 'lucide-react';
+import { AccountMenu } from './AccountMenu';
 import { useLibrary } from './LibraryProvider';
 import { PortalSubAppLink } from './PortalSubAppLink';
 import { getPortalBySubApp, VZ_ECOSYSTEM_LINKS, VZ_JOURNAL_EXTERNAL } from '@/lib/hostRouter';
@@ -17,7 +18,7 @@ export function LibraryShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { lang, setLang, theme, toggleTheme } = useLibrary();
+  const { lang, setLang, theme, toggleTheme, authUser, myAccountUrl, signOut } = useLibrary();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const brand = getPortalBySubApp(activeSubApp);
@@ -33,11 +34,11 @@ export function LibraryShell({
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-[#FAFAFA]/95 backdrop-blur-sm dark:border-[#232732] dark:bg-[#0B0D11]/95">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 sm:gap-4 md:gap-8 px-3 sm:px-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <PortalSubAppLink
             subApp="hub"
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+            className="min-w-0 truncate font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
           >
             {activeSubApp === 'hub' ? 'VZ Library' : brand.brandName}
           </PortalSubAppLink>
@@ -45,7 +46,7 @@ export function LibraryShell({
           {/* Zone 2: 5 concise single-line nav links (including external VZ Journal) */}
           <nav
             aria-label={lang === 'id' ? 'Navigasi Utama VZ Library' : 'Primary VZ Library Navigation'}
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-6 text-sm font-medium shrink-0"
           >
             {navLinks.map((item) => (
               <PortalSubAppLink
@@ -72,11 +73,12 @@ export function LibraryShell({
             </a>
           </nav>
 
-          {/* Zone 3: 1 Primary CTA + Mobile menu trigger */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Account menu + Primary CTA + Mobile menu trigger */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <AccountMenu />
             <Link
               href="/submit"
-              className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-2.5 sm:px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {lang === 'id' ? 'Kirim Karya' : 'Submit Work'}
             </Link>
@@ -134,6 +136,40 @@ export function LibraryShell({
                 <span>VZ Journal (OJS · Coming Soon)</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
+
+              <div className="my-2 border-t border-slate-200 dark:border-[#232732]" />
+
+              <a
+                href={myAccountUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#191E28]"
+              >
+                <span>{lang === 'id' ? 'Kelola Akun VZ' : 'Manage VZ Account'}</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+
+              {authUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void signOut();
+                  }}
+                  className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                >
+                  {lang === 'id' ? `Keluar (${authUser.name})` : `Sign out (${authUser.name})`}
+                </button>
+              ) : (
+                <a
+                  href={`/api/auth/login?returnTo=${encodeURIComponent(pathname || '/')}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/30"
+                >
+                  {lang === 'id' ? 'Masuk dengan Akun VZ' : 'Sign in with VZ Account'}
+                </a>
+              )}
             </div>
           </nav>
         )}
@@ -236,6 +272,16 @@ export function LibraryShell({
                 {lang === 'id' ? 'Integrasi Ekosistem vz.gay' : 'vz.gay Ecosystem Bridges'}
               </h2>
               <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-400">
+                <li>
+                  <a
+                    href={VZ_ECOSYSTEM_LINKS.myAccount}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-slate-900 dark:hover:text-white"
+                  >
+                    {lang === 'id' ? 'Kelola Akun VZ · myaccount.vz.gay' : 'Manage VZ Account · myaccount.vz.gay'}
+                  </a>
+                </li>
                 <li>
                   <a
                     href={VZ_ECOSYSTEM_LINKS.desk}

@@ -21,6 +21,7 @@ import {
   resolveLibraryShardForSubApp,
 } from '../lib/d1Router';
 import { normalizeHostname, resolveLibraryHost } from '../lib/hostRouter';
+import { handleInternalUserSummaryRequest } from '../lib/userSummary';
 import {
   createVzLibraryShortlink,
   type ServiceFetcherLike,
@@ -61,10 +62,17 @@ interface WorkerEnv extends Record<string, unknown> {
   LIBRARY_CACHE_KV?: KvNamespaceLike;
   LIBRARY_ASSETS_R2?: R2BucketLike;
   // Worker-to-Worker Service Bindings (1 akun Cloudflare yang sama)
+  VZACCOUNTS?: FetcherLike;
   VZDESK_SERVICE?: FetcherLike;
   VZBUILDER_SERVICE?: FetcherLike;
   /** VZ Links (links.vz.gay · imy.li) backed by 2-in-1 Worker `vzmail` */
   VZLINKS_SERVICE?: FetcherLike;
+  VZ_ACCOUNTS_ISSUER?: string;
+  VZ_MYACCOUNT_URL?: string;
+  VZ_OIDC_CLIENT_ID?: string;
+  VZ_OIDC_CLIENT_SECRET?: string;
+  INTERNAL_RPC_SECRET?: string;
+  SESSION_SECRET?: string;
   VZ_LINKS_ORIGIN?: string;
   VZ_SHORTLINK_DOMAIN?: string;
   VZ_ECOSYSTEM_API_KEY?: string;
@@ -85,6 +93,11 @@ const workerHandler = {
 
     const normalizedHost = normalizeHostname(rawHost);
     const brand = resolveLibraryHost(normalizedHost);
+
+    // Strictly Read-Only Internal Summary RPC for `myaccount.vz.gay` (`vzdashboard`)
+    if (incomingUrl.pathname === '/internal/v1/user-summary') {
+      return handleInternalUserSummaryRequest(request, env);
+    }
 
     // Direct Worker-to-Worker bridge for VZ Links (`VZLINKS_SERVICE` -> `vzmail`)
     if (incomingUrl.pathname === '/api/compat/vzlinks') {

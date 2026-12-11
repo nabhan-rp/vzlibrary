@@ -1,10 +1,17 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { isProductionVzLibraryHost, resolveLibraryHost } from '@/lib/hostRouter';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { isProductionVzLibraryHost, resolveLibraryHost, VZ_ECOSYSTEM_LINKS } from '@/lib/hostRouter';
 import type { Lang, LibraryItem, PortalHost } from '@/lib/types';
 
 type ThemeMode = 'light' | 'dark';
+
+export interface VzProfileUser {
+  name: string;
+  username: string | null;
+  email: string | null;
+  vzMail: string | null;
+}
 
 interface LibraryContextValue {
   lang: Lang;
@@ -19,6 +26,10 @@ interface LibraryContextValue {
   toggleSaved: (id: string) => void;
   readingProgress: Record<string, number>;
   setProgress: (id: string, percent: number) => void;
+  authUser: VzProfileUser | null;
+  authLoaded: boolean;
+  myAccountUrl: string;
+  signOut: () => Promise<void>;
 }
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
@@ -47,6 +58,25 @@ export function LibraryProvider({
   const [submittedItems, setSubmittedItems] = useState<LibraryItem[]>([]);
   const [savedList, setSavedList] = useState<string[]>(['bk-atlas-maritim', 'sc-karbon-mangrove']);
   const [readingProgress, setReadingProgress] = useState<Record<string, number>>({});
+  const [authUser, setAuthUser] = useState<VzProfileUser | null>(null);
+  const [authLoaded, setAuthLoaded] = useState<boolean>(false);
+  const [myAccountUrl, setMyAccountUrl] = useState<string>(VZ_ECOSYSTEM_LINKS.myAccount);
+
+  const authUserRef = useRef<VzProfileUser | null>(null);
+  const readingProgressRef = useRef<Record<string, number>>({});
+  const savedListRef = useRef<string[]>(['bk-atlas-maritim', 'sc-karbon-mangrove']);
+
+  useEffect(() => {
+    authUserRef.current = authUser;
+  }, [authUser]);
+
+  useEffect(() => {
+    readingProgressRef.current = readingProgress;
+  }, [readingProgress]);
+
+  useEffect(() => {
+    savedListRef.current = savedList;
+  }, [savedList]);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +155,78 @@ export function LibraryProvider({
         // Ignore offline/network errors and rely on localStorage + SSR seed
       });
 
+    fetch('/api/auth/session', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          payload: {
+            ok?: boolean;
+            authenticated?: boolean;
+            user?: VzProfileUser | null;
+            myAccountUrl?: string;
+          } | null,
+        ) => {
+          if (!active) return;
+          if (payload?.myAccountUrl && /^https:\/\//i.test(payload.myAccountUrl)) {
+            setMyAccountUrl(payload.myAccountUrl);
+          }
+          if (payload?.authenticated && payload.user) {
+            setAuthUser(payload.user);
+            authUserRef.current = payload.user;
+
+            // Hydrate dual-identity shelf from server for authenticated accounts
+            fetch('/api/bookmarks', { credentials: 'same-origin' })
+              .then((res) => (res.ok ? res.json() : null))
+              .then(
+                (
+                  bmPayload: {
+                    ok?: boolean;
+                    savedIds?: string[];
+                    readingProgress?: Record<string, number>;
+                  } | null,
+                ) => {
+                  if (!active || !bmPayload?.ok) return;
+                  if (Array.isArray(bmPayload.savedIds) && bmPayload.savedIds.length > 0) {
+                    setSavedList((prev) => {
+                      const merged = Array.from(new Set([...bmPayload.savedIds!, ...prev]));
+                      try {
+                        localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(merged));
+                      } catch {
+                        // ignore
+                      }
+                      return merged;
+                    });
+                  }
+                  if (bmPayload.readingProgress && typeof bmPayload.readingProgress === 'object') {
+                    setReadingProgress((prev) => {
+                      const next = { ...prev };
+                      for (const [itemId, pct] of Object.entries(bmPayload.readingProgress!)) {
+                        next[itemId] = Math.max(next[itemId] ?? 0, Number(pct) || 0);
+                      }
+                      try {
+                        localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(next));
+                      } catch {
+                        // ignore
+                      }
+                      return next;
+                    });
+                  }
+                },
+              )
+              .catch(() => {
+                // Keep local shelf on transient network error
+              });
+          } else {
+            setAuthUser(null);
+            authUserRef.current = null;
+          }
+          setAuthLoaded(true);
+        },
+      )
+      .catch(() => {
+        if (active) setAuthLoaded(true);
+      });
+
     return () => {
       active = false;
     };
@@ -166,9 +268,15 @@ export function LibraryProvider({
   }, []);
 
   const toggleSaved = useCallback((id: string) => {
+    const exists = savedListRef.current.includes(id);
+    const nextList = exists
+      ? savedListRef.current.filter((entry) => entry !== id)
+      : [id, ...savedListRef.current];
+    savedListRef.current = nextList;
+
     setSavedList((prev) => {
-      const exists = prev.includes(id);
-      const next = exists ? prev.filter((entry) => entry !== id) : [id, ...prev];
+      const prevExists = prev.includes(id);
+      const next = prevExists ? prev.filter((entry) => entry !== id) : [id, ...prev];
       try {
         localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(next));
       } catch {
@@ -176,6 +284,31 @@ export function LibraryProvider({
       }
       return next;
     });
+
+    if (authUserRef.current) {
+      if (exists) {
+        void fetch(`/api/bookmarks?itemId=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'VZLibrary' },
+        }).catch(() => undefined);
+      } else {
+        const currentProgress = readingProgressRef.current[id] ?? 0;
+        void fetch('/api/bookmarks', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'VZLibrary',
+          },
+          body: JSON.stringify({
+            itemId: id,
+            progressPct: currentProgress,
+            readingXp: Math.round(currentProgress * 2),
+          }),
+        }).catch(() => undefined);
+      }
+    }
   }, []);
 
   const setProgress = useCallback((id: string, percent: number) => {
@@ -190,6 +323,37 @@ export function LibraryProvider({
       }
       return next;
     });
+
+    if (authUserRef.current && clamped > 0) {
+      void fetch('/api/bookmarks', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'VZLibrary',
+        },
+        body: JSON.stringify({
+          itemId: id,
+          progressPct: clamped,
+          readingXp: Math.round(clamped * 2),
+        }),
+      }).catch(() => undefined);
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'VZLibrary' },
+      });
+    } catch {
+      // ignore network errors on sign-out
+    } finally {
+      setAuthUser(null);
+      authUserRef.current = null;
+    }
   }, []);
 
   const items = useMemo(() => {
@@ -220,8 +384,29 @@ export function LibraryProvider({
       toggleSaved,
       readingProgress,
       setProgress,
+      authUser,
+      authLoaded,
+      myAccountUrl,
+      signOut,
     }),
-    [lang, setLang, theme, toggleTheme, activeHost, isMultiHostDomain, items, addItem, savedIds, toggleSaved, readingProgress, setProgress],
+    [
+      lang,
+      setLang,
+      theme,
+      toggleTheme,
+      activeHost,
+      isMultiHostDomain,
+      items,
+      addItem,
+      savedIds,
+      toggleSaved,
+      readingProgress,
+      setProgress,
+      authUser,
+      authLoaded,
+      myAccountUrl,
+      signOut,
+    ],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
